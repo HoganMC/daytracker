@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0d;
+    --surface: #1a1a17;
+    --surface2: #232320;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.15);
+    --text: #f0ede6;
+    --text-muted: #8a8780;
+    --text-dim: #5a5855;
+    --accent: #c8a96e;
+    --accent-dim: rgba(200,169,110,0.15);
+    --green: #6db88a;
+    --green-dim: rgba(109,184,138,0.12);
+    --red: #c87070;
+    --red-dim: rgba(200,112,112,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+  .app { max-width: 680px; margin: 0 auto; padding: 48px 24px 80px; }
+  .header { margin-bottom: 48px; }
+  .header-date { font-size: 12px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .header-title { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 400; color: var(--text); line-height: 1.2; }
+  .header-sub { font-size: 14px; color: var(--text-muted); margin-top: 6px; }
+  .nav { display: flex; gap: 4px; margin-bottom: 40px; background: var(--surface); padding: 4px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+  .nav-tab { flex: 1; padding: 8px 16px; border: none; background: transparent; color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; border-radius: 6px; cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em; }
+  .nav-tab.active { background: var(--surface2); color: var(--text); border: 1px solid var(--border-hover); }
+  .nav-tab:hover:not(.active) { color: var(--text); }
+  .section { display: none; }
+  .section.active { display: block; }
+  .field-label { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 16px; }
+  .rating-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 40px; }
+  .rating-btn { aspect-ratio: 1; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-sm); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s; padding: 12px 8px; }
+  .rating-btn:hover { border-color: var(--border-hover); background: var(--surface2); }
+  .rating-btn.sel-pos { border-color: var(--green); background: var(--green-dim); }
+  .rating-btn.sel-neg { border-color: var(--red); background: var(--red-dim); }
+  .rating-btn.sel-neu { border-color: var(--accent); background: var(--accent-dim); }
+  .rating-num { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 400; line-height: 1; }
+  .rating-desc { font-size: 10px; color: var(--text-muted); text-align: center; line-height: 1.3; }
+  .yn-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
+  .yn-item { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); gap: 16px; transition: all 0.15s; }
+  .yn-item.yes { border-color: rgba(109,184,138,0.3); background: var(--green-dim); }
+  .yn-item.no { border-color: rgba(200,112,112,0.2); }
+  .yn-q { font-size: 14px; color: var(--text); flex: 1; line-height: 1.4; }
+  .yn-toggle { display: flex; gap: 4px; flex-shrink: 0; }
+  .yn-btn { width: 44px; height: 32px; border: 1px solid var(--border); background: transparent; border-radius: 6px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; color: var(--text-muted); transition: all 0.15s; }
+  .yn-btn:hover { color: var(--text); border-color: var(--border-hover); }
+  .yn-btn.y { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+  .yn-btn.n { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+  textarea { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; line-height: 1.6; padding: 16px 20px; resize: none; min-height: 100px; transition: border-color 0.15s; outline: none; margin-bottom: 32px; }
+  textarea::placeholder { color: var(--text-dim); }
+  textarea:focus { border-color: var(--border-hover); }
+  .submit-btn { width: 100%; padding: 16px; background: var(--accent); border: none; border-radius: var(--radius); color: #1a1610; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0.05em; cursor: pointer; transition: all 0.15s; }
+  .submit-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .banner { display: none; border-radius: var(--radius); padding: 14px 20px; font-size: 14px; margin-bottom: 20px; text-align: center; }
+  .banner-ok { background: var(--green-dim); border: 1px solid rgba(109,184,138,0.3); color: var(--green); }
+  .banner-err { background: var(--red-dim); border: 1px solid rgba(200,112,112,0.3); color: var(--red); }
+  .sync-note { font-size: 11px; color: var(--text-dim); text-align: right; margin-top: 8px; }
+  .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 32px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+  .stat-val { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 400; line-height: 1; margin-bottom: 4px; }
+  .stat-lbl { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .entry-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 12px; }
+  .entry-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .entry-date { font-size: 13px; color: var(--text-muted); }
+  .entry-rating { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 400; padding: 2px 12px; border-radius: 6px; }
+  .rp { color: var(--green); background: var(--green-dim); }
+  .rn { color: var(--red); background: var(--red-dim); }
+  .r0 { color: var(--accent); background: var(--accent-dim); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tag { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .tag-y { background: var(--green-dim); color: var(--green); border: 1px solid rgba(109,184,138,0.2); }
+  .tag-n { background: var(--surface2); color: var(--text-dim); border: 1px solid var(--border); }
+  .entry-note { font-size: 13px; color: var(--text-muted); line-height: 1.5; font-style: italic; border-top: 1px solid var(--border); padding-top: 10px; }
+  .msg-empty { text-align: center; color: var(--text-dim); font-size: 13px; padding: 48px 0; }
+  .insights-intro { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6; }
+  .quick-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .qp { font-size: 12px; padding: 6px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; color: var(--text-muted); cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .qp:hover { border-color: var(--accent); color: var(--accent); }
+  .chat-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; min-height: 200px; max-height: 420px; overflow-y: auto; }
+  .chat-ph { color: var(--text-dim); font-size: 14px; text-align: center; padding: 40px 0; }
+  .chat-msg { margin-bottom: 16px; font-size: 14px; line-height: 1.6; }
+  .chat-msg.u { color: var(--text-muted); font-style: italic; }
+  .chat-lbl { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; color: var(--accent); }
+  .chat-msg.u .chat-lbl { color: var(--text-dim); }
+  .chat-row { display: flex; gap: 8px; }
+  .chat-input { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 12px 16px; outline: none; transition: border-color 0.15s; }
+  .chat-input:focus { border-color: var(--border-hover); }
+  .chat-input::placeholder { color: var(--text-dim); }
+  .chat-send { padding: 12px 20px; background: var(--accent); border: none; border-radius: var(--radius-sm); color: #1a1610; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: opacity 0.15s; white-space: nowrap; }
+  .chat-send:hover { opacity: 0.85; }
+  .chat-send:disabled { opacity: 0.4; cursor: not-allowed; }
+  @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+  .thinking { color: var(--text-dim); font-size: 13px; font-style: italic; animation: pulse 1.5s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-date" id="hDate"></div>
+    <div class="header-title">How was your day?</div>
+    <div class="header-sub">End of workday check-in — takes about 90 seconds.</div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-tab active" onclick="showTab('entry',this)">Today</button>
+    <button class="nav-tab" onclick="showTab('history',this)">History</button>
+    <button class="nav-tab" onclick="showTab('insights',this)">Insights</button>
+  </div>
+
+  <!-- TODAY -->
+  <div class="section active" id="tab-entry">
+    <div class="banner banner-ok" id="bOk">Entry saved to your Google Sheet. See you tomorrow.</div>
+    <div class="banner banner-err" id="bErr">Couldn't save — check your connection and try again.</div>
+
+    <div class="field-label">Rate your day</div>
+    <div class="rating-grid">
+      <button class="rating-btn" onclick="setR(-2)" id="r-2">
+        <span class="rating-num" style="color:var(--red)">−2</span>
+        <span class="rating-desc">Don't want to relive</span>
+      </button>
+      <button class="rating-btn" onclick="setR(-1)" id="r-1">
+        <span class="rating-num" style="color:#b89070">−1</span>
+        <span class="rating-desc">Below average</span>
+      </button>
+      <button class="rating-btn" onclick="setR(0)" id="r0">
+        <span class="rating-num" style="color:var(--text-muted)">0</span>
+        <span class="rating-desc">Neutral day</span>
+      </button>
+      <button class="rating-btn" onclick="setR(1)" id="r1">
+        <span class="rating-num" style="color:#8ab870">+1</span>
+        <span class="rating-desc">Would live again</span>
+      </button>
+      <button class="rating-btn" onclick="setR(2)" id="r2">
+        <span class="rating-num" style="color:var(--green)">+2</span>
+        <span class="rating-desc">Perfect day</span>
+      </button>
+    </div>
+
+    <div class="field-label">Quick check</div>
+    <div class="yn-list">
+      <div class="yn-item" id="yi-sleep"><span class="yn-q">Good night's sleep last night?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('sleep',true)">Yes</button><button class="yn-btn" onclick="setYN('sleep',false)">No</button></div></div>
+      <div class="yn-item" id="yi-eat"><span class="yn-q">Ate healthy today?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('eat',true)">Yes</button><button class="yn-btn" onclick="setYN('eat',false)">No</button></div></div>
+      <div class="yn-item" id="yi-exercise"><span class="yn-q">Exercised today?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('exercise',true)">Yes</button><button class="yn-btn" onclick="setYN('exercise',false)">No</button></div></div>
+      <div class="yn-item" id="yi-progress"><span class="yn-q">Made progress on something that matters?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('progress',true)">Yes</button><button class="yn-btn" onclick="setYN('progress',false)">No</button></div></div>
+      <div class="yn-item" id="yi-connection"><span class="yn-q">Felt a sense of connection or community?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('connection',true)">Yes</button><button class="yn-btn" onclick="setYN('connection',false)">No</button></div></div>
+      <div class="yn-item" id="yi-purpose"><span class="yn-q">Today felt purposeful?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('purpose',true)">Yes</button><button class="yn-btn" onclick="setYN('purpose',false)">No</button></div></div>
+      <div class="yn-item" id="yi-flow"><span class="yn-q">Something took you out of your head? (flew, hiked, awe moment)</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('flow',true)">Yes</button><button class="yn-btn" onclick="setYN('flow',false)">No</button></div></div>
+    </div>
+
+    <div class="field-label">What shaped today? <span style="color:var(--text-dim);font-weight:300;text-transform:none;letter-spacing:0">(optional)</span></div>
+    <textarea id="noteField" placeholder="A line or two is plenty..."></textarea>
+    <button class="submit-btn" id="submitBtn" onclick="saveEntry()">Save today's entry</button>
+    <div class="sync-note" id="syncNote"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="section" id="tab-history">
+    <div class="stats-bar">
+      <div class="stat-card"><div class="stat-val" id="sAvg">—</div><div class="stat-lbl">Avg rating</div></div>
+      <div class="stat-card"><div class="stat-val" id="sCount">0</div><div class="stat-lbl">Days logged</div></div>
+      <div class="stat-card"><div class="stat-val" id="sEx">—</div><div class="stat-lbl">Exercise days</div></div>
+      <div class="stat-card"><div class="stat-val" id="sStreak">—</div><div class="stat-lbl">Best streak</div></div>
+    </div>
+    <div id="histList"><div class="msg-empty">Loading from Google Sheets...</div></div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="section" id="tab-insights">
+    <p class="insights-intro">Ask anything about your data — patterns, correlations, what's driving your best and worst days.</p>
+    <div class="quick-prompts">
+      <button class="qp" onclick="ask('What do my best days have in common?')">Best days pattern</button>
+      <button class="qp" onclick="ask('What predicts a bad day for me?')">Bad day predictors</button>
+      <button class="qp" onclick="ask('How does exercise affect my rating?')">Exercise impact</button>
+      <button class="qp" onclick="ask('What has the biggest impact on my mood?')">Top mood drivers</button>
+      <button class="qp" onclick="ask('How has my average rating trended over time?')">Trend over time</button>
+    </div>
+    <div class="chat-box" id="chatBox">
+      <div class="chat-ph" id="chatPh">Your patterns will surface here once you have a few entries.</div>
+    </div>
+    <div class="chat-row">
+      <input class="chat-input" id="chatIn" placeholder="Ask about your data..." onkeydown="if(event.key==='Enter')sendInsight()"/>
+      <button class="chat-send" id="chatSend" onclick="sendInsight()">Ask</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SHEET = 'https://script.google.com/macros/s/AKfycbynWbXHobFGEYNX3GoSts68e19Ju7bSYbexUquV2ZsBCcvLjxItBcQX0EqTu6jyu1wt/exec';
+const KEYS = ['sleep','eat','exercise','progress','connection','purpose','flow'];
+const LABELS = {sleep:'Good sleep',eat:'Ate healthy',exercise:'Exercised',progress:'Made progress',connection:'Connected',purpose:'Purposeful',flow:'Flow/awe'};
+const FIELDS = ['Sleep','Ate Healthy','Exercise','Progress','Connection','Purpose','Flow'];
+
+let rating = null;
+let answers = {};
+let cache = null;
+let chatHistory = [];
+
+const now = new Date();
+document.getElementById('hDate').textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+function showTab(tab, el) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  el.classList.add('active');
+  if (tab==='history') loadHistory();
+}
+
+function setR(v) {
+  rating = v;
+  document.querySelectorAll('.rating-btn').forEach(b=>b.classList.remove('sel-pos','sel-neg','sel-neu'));
+  const b = document.getElementById('r'+v);
+  if(v>0) b.classList.add('sel-pos');
+  else if(v<0) b.classList.add('sel-neg');
+  else b.classList.add('sel-neu');
+}
+
+function setYN(key, val) {
+  answers[key] = val;
+  const item = document.getElementById('yi-'+key);
+  const btns = item.querySelectorAll('.yn-btn');
+  btns[0].classList.toggle('y', val===true);
+  btns[1].classList.toggle('n', val===false);
+  item.classList.toggle('yes', val===true);
+  item.classList.toggle('no', val===false);
+}
+
+async function saveEntry() {
+  if (rating===null) { alert('Please rate your day before saving.'); return; }
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  document.getElementById('syncNote').textContent = 'Writing to Google Sheets...';
+
+  const entry = {
+    date: now.toISOString().split('T')[0],
+    rating,
+    sleep: answers.sleep??'',
+    eat: answers.eat??'',
+    exercise: answers.exercise??'',
+    progress: answers.progress??'',
+    connection: answers.connection??'',
+    purpose: answers.purpose??'',
+    flow: answers.flow??'',
+    note: document.getElementById('noteField').value.trim()
+  };
+
+  try {
+    await fetch(SHEET, { method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(entry) });
+    cache = null;
+    document.getElementById('bOk').style.display='block';
+    document.getElementById('bErr').style.display='none';
+    document.getElementById('syncNote').textContent='Saved to Google Sheets ✓';
+    setTimeout(()=>document.getElementById('bOk').style.display='none', 5000);
+    resetForm();
+  } catch(e) {
+    document.getElementById('bErr').style.display='block';
+    document.getElementById('syncNote').textContent='Save failed';
+  }
+  btn.disabled=false; btn.textContent="Save today's entry";
+}
+
+function resetForm() {
+  rating=null; answers={};
+  document.querySelectorAll('.rating-btn').forEach(b=>b.classList.remove('sel-pos','sel-neg','sel-neu'));
+  document.querySelectorAll('.yn-btn').forEach(b=>b.classList.remove('y','n'));
+  document.querySelectorAll('.yn-item').forEach(i=>i.classList.remove('yes','no'));
+  document.getElementById('noteField').value='';
+}
+
+function pv(v) {
+  if(v===true||v==='TRUE'||v==='true') return true;
+  if(v===false||v==='FALSE'||v==='false') return false;
+  return undefined;
+}
+
+async function loadHistory() {
+  if(cache) { renderHistory(cache); return; }
+  document.getElementById('histList').innerHTML='<div class="msg-empty">Loading from Google Sheets...</div>';
+  try {
+    const res = await fetch(SHEET+'?t='+Date.now());
+    const data = await res.json();
+    if(data.success && data.entries) {
+      cache = data.entries.filter(e=>e.Date).sort((a,b)=>new Date(b.Date)-new Date(a.Date));
+      renderHistory(cache);
+    } else {
+      document.getElementById('histList').innerHTML='<div class="msg-empty">No entries yet. Fill out today\'s check-in to get started.</div>';
+    }
+  } catch(e) {
+    document.getElementById('histList').innerHTML='<div class="msg-empty">Couldn\'t load — check your connection.</div>';
+  }
+}
+
+function renderHistory(entries) {
+  if(!entries||!entries.length) {
+    document.getElementById('histList').innerHTML='<div class="msg-empty">No entries yet.</div>'; return;
+  }
+  const ratings = entries.map(e=>parseFloat(e.Rating)).filter(r=>!isNaN(r));
+  if(ratings.length) {
+    const avg = ratings.reduce((s,r)=>s+r,0)/ratings.length;
+    const el = document.getElementById('sAvg');
+    el.textContent = avg.toFixed(1);
+    el.style.color = avg>0?'var(--green)':avg<0?'var(--red)':'var(--accent)';
+    document.getElementById('sCount').textContent = entries.length;
+    document.getElementById('sEx').textContent = entries.filter(e=>pv(e.Exercise)===true).length;
+    let best=0,cur=0;
+    [...entries].reverse().forEach(e=>{ const r=parseFloat(e.Rating); if(!isNaN(r)&&r>0){cur++;best=Math.max(best,cur);}else cur=0; });
+    document.getElementById('sStreak').textContent = best;
+  }
+
+  document.getElementById('histList').innerHTML = entries.map(e=>{
+    const d = new Date(e.Date+'T12:00:00');
+    const ds = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const r = parseFloat(e.Rating);
+    const rc = r>0?'rp':r<0?'rn':'r0';
+    const rs = r>0?'+'+r:''+r;
+    const tm = {sleep:e.Sleep,eat:e['Ate Healthy'],exercise:e.Exercise,progress:e.Progress,connection:e.Connection,purpose:e.Purpose,flow:e.Flow};
+    const tags = KEYS.map(k=>{
+      const v=pv(tm[k]);
+      if(v!==undefined) return `<span class="tag ${v?'tag-y':'tag-n'}">${v?'':'✗ '}${LABELS[k]}</span>`;
+      return '';
+    }).join('');
+    const note = e.Note?`<div class="entry-note">"${e.Note}"</div>`:'';
+    return `<div class="entry-card"><div class="entry-hd"><span class="entry-date">${ds}</span><span class="entry-rating ${rc}">${rs}</span></div>${tags?`<div class="tags">${tags}</div>`:''}${note}</div>`;
+  }).join('');
+}
+
+async function getDataSummary() {
+  if(!cache) {
+    try {
+      const res = await fetch(SHEET+'?t='+Date.now());
+      const d = await res.json();
+      if(d.success&&d.entries) cache=d.entries.filter(e=>e.Date).sort((a,b)=>new Date(b.Date)-new Date(a.Date));
+    } catch(e){ return null; }
+  }
+  if(!cache||!cache.length) return null;
+  const entries = cache;
+  const ratings = entries.map(e=>parseFloat(e.Rating)).filter(r=>!isNaN(r));
+  const avg = ratings.reduce((s,r)=>s+r,0)/ratings.length;
+  return {
+    total_entries: entries.length,
+    date_range: entries[entries.length-1].Date+' to '+entries[0].Date,
+    average_rating: avg.toFixed(2),
+    rating_distribution: [-2,-1,0,1,2].map(r=>({rating:r,count:ratings.filter(v=>v===r).length})),
+    factor_analysis: FIELDS.map(f=>{
+      const y=entries.filter(e=>pv(e[f])===true), n=entries.filter(e=>pv(e[f])===false);
+      const yr=y.map(e=>parseFloat(e.Rating)).filter(r=>!isNaN(r));
+      const nr=n.map(e=>parseFloat(e.Rating)).filter(r=>!isNaN(r));
+      return {factor:f,yes_count:y.length,no_count:n.length,avg_when_yes:yr.length?(yr.reduce((s,r)=>s+r,0)/yr.length).toFixed(2):'n/a',avg_when_no:nr.length?(nr.reduce((s,r)=>s+r,0)/nr.length).toFixed(2):'n/a'};
+    }),
+    recent_entries: entries.slice(0,14).map(e=>({date:e.Date,rating:e.Rating,sleep:e.Sleep,ate_healthy:e['Ate Healthy'],exercise:e.Exercise,progress:e.Progress,connection:e.Connection,purpose:e.Purpose,flow:e.Flow,note:e.Note||''}))
+  };
+}
+
+async function ask(prompt) { document.getElementById('chatIn').value=prompt; await sendInsight(); }
+
+async function sendInsight() {
+  const input = document.getElementById('chatIn');
+  const q = input.value.trim();
+  if(!q) return;
+  const chatBox = document.getElementById('chatBox');
+  document.getElementById('chatPh').style.display='none';
+  input.value='';
+  document.getElementById('chatSend').disabled=true;
+
+  chatBox.innerHTML += `<div class="chat-msg u"><div class="chat-lbl">You</div>${q}</div>`;
+  const el = document.createElement('div');
+  el.className='chat-msg';
+  el.innerHTML='<div class="thinking">Pulling your data and analyzing...</div>';
+  chatBox.appendChild(el);
+  chatBox.scrollTop=chatBox.scrollHeight;
+
+  const data = await getDataSummary();
+  if(!data) {
+    el.innerHTML='<div class="chat-lbl">Insight</div>No entries found yet. Fill out a few check-ins and come back.';
+    document.getElementById('chatSend').disabled=false;
+    return;
+  }
+
+  chatHistory.push({role:'user',content:q});
+
+  try {
+    const sys = `You are an insightful wellbeing analyst helping someone understand their happiness patterns. Day ratings are -2 (worst) to +2 (best: perfect day). +1 = a day they'd want to live again. They track 7 yes/no factors: good sleep, healthy eating, exercise, progress on meaningful work, sense of connection/community, sense of purpose, and flow/transcendence moments (like flying or hiking). Their data: ${JSON.stringify(data)}. Be specific, reference actual numbers, be direct and warm. 3-5 sentences unless more is genuinely needed. If data is thin, say so and say what to watch for.`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:sys,
+        messages:[...chatHistory.slice(-6,chatHistory.length-1),{role:'user',content:q}]
+      })
+    });
+    const result = await res.json();
+    const answer = result.content?.[0]?.text||'Something went wrong — try again.';
+    chatHistory.push({role:'assistant',content:answer});
+    el.innerHTML=`<div class="chat-lbl">Insight</div>${answer.replace(/\n/g,'<br>')}`;
+  } catch(e) {
+    el.innerHTML='<div class="chat-lbl">Insight</div>Couldn\'t connect. Check your connection and try again.';
+  }
+
+  document.getElementById('chatSend').disabled=false;
+  chatBox.scrollTop=chatBox.scrollHeight;
+}
+</script>
+</body>
+</html>
