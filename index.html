@@ -430,7 +430,7 @@ async function sendInsight() {
   try {
     const sys = `You are an insightful wellbeing analyst helping someone understand their happiness patterns. Day ratings are -2 (worst) to +2 (best: perfect day). +1 = a day they'd want to live again. They track 7 yes/no factors: good sleep, healthy eating, exercise, progress on meaningful work, sense of connection/community, sense of purpose, and flow/transcendence moments (like flying or hiking). Their data: ${JSON.stringify(data)}. Be specific, reference actual numbers, be direct and warm. 3-5 sentences unless more is genuinely needed. If data is thin, say so and say what to watch for.`;
 
-    const res = await fetch('https://api.anthropic.com/v1/messages',{
+    const res = await fetch('https://daytracker-proxy.1markhogan.workers.dev',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
