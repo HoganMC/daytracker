@@ -102,18 +102,26 @@
   .chat-send:disabled { opacity: 0.4; cursor: not-allowed; }
   @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
   .thinking { color: var(--text-dim); font-size: 13px; font-style: italic; animation: pulse 1.5s ease-in-out infinite; }
+  .day-toggle { padding: 6px 14px; border: 1px solid var(--border); background: transparent; border-radius: 20px; color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .day-toggle.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .day-toggle:hover:not(.active) { border-color: var(--border-hover); color: var(--text); }
+  .late-badge { display:inline-block; font-size:10px; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; background:rgba(200,169,110,0.18); color:var(--accent); border:1px solid rgba(200,169,110,0.3); border-radius:4px; padding:2px 7px; margin-left:8px; vertical-align:middle; }
 </style>
 </head>
 <body>
 <div class="app">
   <div class="header">
     <div class="header-date" id="hDate"></div>
-    <div class="header-title">How was your day?</div>
+    <div class="header-title" id="hTitle">How was your day?</div>
     <div class="header-sub">End of workday check-in — takes about 90 seconds.</div>
+    <div style="margin-top:14px;display:flex;gap:6px;">
+      <button id="dayToggleToday" class="day-toggle active" onclick="setDay('today')">Today</button>
+      <button id="dayToggleYest" class="day-toggle" onclick="setDay('yesterday')">Logging yesterday</button>
+    </div>
   </div>
 
   <div class="nav">
-    <button class="nav-tab active" onclick="showTab('entry',this)">Today</button>
+    <button class="nav-tab active" onclick="showTab('entry',this)">Entry</button>
     <button class="nav-tab" onclick="showTab('history',this)">History</button>
     <button class="nav-tab" onclick="showTab('insights',this)">Insights</button>
   </div>
@@ -162,6 +170,7 @@
     <textarea id="noteField" placeholder="A line or two is plenty..."></textarea>
     <button class="submit-btn" id="submitBtn" onclick="saveEntry()">Save today's entry</button>
     <div class="sync-note" id="syncNote"></div>
+    <div id="lateNote" style="display:none;font-size:12px;color:var(--text-dim);margin-top:10px;text-align:center;">This will be saved with yesterday's date and flagged as a next-day entry in your sheet.</div>
   </div>
 
   <!-- HISTORY -->
@@ -205,9 +214,31 @@ let rating = null;
 let answers = {};
 let cache = null;
 let chatHistory = [];
+let entryDay = 'today'; // 'today' or 'yesterday'
 
 const now = new Date();
 document.getElementById('hDate').textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+function localDateStr(d) {
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+}
+
+function setDay(which) {
+  entryDay = which;
+  const isYest = which === 'yesterday';
+  document.getElementById('dayToggleToday').classList.toggle('active', !isYest);
+  document.getElementById('dayToggleYest').classList.toggle('active', isYest);
+  document.getElementById('lateNote').style.display = isYest ? 'block' : 'none';
+  document.getElementById('submitBtn').textContent = isYest ? "Save yesterday's entry" : "Save today's entry";
+  if (isYest) {
+    const yest = new Date(now); yest.setDate(yest.getDate()-1);
+    document.getElementById('hTitle').innerHTML = 'How was yesterday? <span class="late-badge">Late entry</span>';
+    document.getElementById('hDate').textContent = yest.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  } else {
+    document.getElementById('hTitle').textContent = 'How was your day?';
+    document.getElementById('hDate').textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  }
+}
 
 function showTab(tab, el) {
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
@@ -242,8 +273,12 @@ async function saveEntry() {
   btn.disabled = true; btn.textContent = 'Saving...';
   document.getElementById('syncNote').textContent = 'Writing to Google Sheets...';
 
+  const isYest = entryDay === 'yesterday';
+  const entryDate = new Date(now);
+  if (isYest) entryDate.setDate(entryDate.getDate()-1);
+
   const entry = {
-    date: now.toISOString().split('T')[0],
+    date: localDateStr(entryDate),
     rating,
     sleep: answers.sleep??'',
     eat: answers.eat??'',
@@ -252,7 +287,8 @@ async function saveEntry() {
     connection: answers.connection??'',
     purpose: answers.purpose??'',
     flow: answers.flow??'',
-    note: document.getElementById('noteField').value.trim()
+    note: document.getElementById('noteField').value.trim(),
+    logged_late: isYest ? true : ''
   };
 
   try {
@@ -263,6 +299,7 @@ async function saveEntry() {
     document.getElementById('syncNote').textContent='Saved to Google Sheets ✓';
     setTimeout(()=>document.getElementById('bOk').style.display='none', 5000);
     resetForm();
+    setDay('today');
   } catch(e) {
     document.getElementById('bErr').style.display='block';
     document.getElementById('syncNote').textContent='Save failed';
@@ -331,7 +368,8 @@ function renderHistory(entries) {
       return '';
     }).join('');
     const note = e.Note?`<div class="entry-note">"${e.Note}"</div>`:'';
-    return `<div class="entry-card"><div class="entry-hd"><span class="entry-date">${ds}</span><span class="entry-rating ${rc}">${rs}</span></div>${tags?`<div class="tags">${tags}</div>`:''}${note}</div>`;
+    const lateBadge = (e['Logged Late']==='TRUE'||e['Logged Late']===true||e.logged_late===true) ? '<span class="late-badge">Late entry</span>' : '';
+    return `<div class="entry-card"><div class="entry-hd"><span class="entry-date">${ds}${lateBadge}</span><span class="entry-rating ${rc}">${rs}</span></div>${tags?`<div class="tags">${tags}</div>`:''}${note}</div>`;
   }).join('');
 }
 
