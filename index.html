@@ -157,7 +157,7 @@
 
     <div class="field-label">Quick check</div>
     <div class="yn-list">
-      <div class="yn-item" id="yi-sleep"><span class="yn-q">Good night's sleep last night?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('sleep',true)">Yes</button><button class="yn-btn" onclick="setYN('sleep',false)">No</button></div></div>
+      <div class="yn-item" id="yi-sleep"><span class="yn-q">Garmin sleep score last night? <span style="color:var(--text-dim);font-size:12px;">(0–100)</span></span><input id="sleepScore" type="number" min="0" max="100" placeholder="—" style="width:64px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:16px;padding:6px 10px;text-align:center;outline:none;" /></div>
       <div class="yn-item" id="yi-eat"><span class="yn-q">Ate healthy today?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('eat',true)">Yes</button><button class="yn-btn" onclick="setYN('eat',false)">No</button></div></div>
       <div class="yn-item" id="yi-exercise"><span class="yn-q">Exercised today?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('exercise',true)">Yes</button><button class="yn-btn" onclick="setYN('exercise',false)">No</button></div></div>
       <div class="yn-item" id="yi-progress"><span class="yn-q">Made progress on something that matters?</span><div class="yn-toggle"><button class="yn-btn" onclick="setYN('progress',true)">Yes</button><button class="yn-btn" onclick="setYN('progress',false)">No</button></div></div>
@@ -280,7 +280,7 @@ async function saveEntry() {
   const entry = {
     date: localDateStr(entryDate),
     rating,
-    sleep: answers.sleep??'',
+    sleep: document.getElementById('sleepScore').value||'',
     eat: answers.eat??'',
     exercise: answers.exercise??'',
     progress: answers.progress??'',
@@ -313,6 +313,7 @@ function resetForm() {
   document.querySelectorAll('.yn-btn').forEach(b=>b.classList.remove('y','n'));
   document.querySelectorAll('.yn-item').forEach(i=>i.classList.remove('yes','no'));
   document.getElementById('noteField').value='';
+  document.getElementById('sleepScore').value='';
 }
 
 function pv(v) {
@@ -428,7 +429,7 @@ async function sendInsight() {
   chatHistory.push({role:'user',content:q});
 
   try {
-    const sys = `You are an insightful wellbeing analyst helping someone understand their happiness patterns. Day ratings are -2 (worst) to +2 (best: perfect day). +1 = a day they'd want to live again. They track 7 yes/no factors: good sleep, healthy eating, exercise, progress on meaningful work, sense of connection/community, sense of purpose, and flow/transcendence moments (like flying or hiking). Their data: ${JSON.stringify(data)}. Be specific, reference actual numbers, be direct and warm. 3-5 sentences unless more is genuinely needed. If data is thin, say so and say what to watch for.`;
+    const sys = `You are an insightful wellbeing analyst helping someone understand their happiness patterns. Day ratings are -2 (worst) to +2 (best: perfect day). +1 = a day they'd want to live again. They track 6 yes/no factors: healthy eating, exercise, progress on meaningful work, sense of connection/community, sense of purpose, and flow/transcendence moments (like flying or hiking). They also track a Garmin sleep score (0-100) each day. Be specific, reference actual numbers, be direct and warm. 3-5 sentences unless more is genuinely needed. If data is thin, say so and say what to watch for. Their data: ${JSON.stringify(data)}.`;
 
     const res = await fetch('https://daytracker-proxy.1markhogan.workers.dev',{
       method:'POST',
